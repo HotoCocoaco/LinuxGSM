@@ -19,6 +19,10 @@
 
 moduleselfname="$(basename "$(readlink -f "${BASH_SOURCE[0]}")")"
 
+# GitHub API URL. Overridable via LGSM_GITHUBAPI to use a proxy/prefix when
+# api.github.com is unreachable (e.g. mainland China).
+[ -n "${LGSM_GITHUBAPI}" ] && github_api="${LGSM_GITHUBAPI}" || github_api="https://api.github.com"
+
 fn_dl_steamcmd() {
 	remotelocation="SteamCMD"
 	fn_print_start_nl "${remotelocation}"
@@ -535,14 +539,14 @@ fn_fetch_file_github() {
 	github_file_url_name="${2}"
 	# If master branch will currently running LinuxGSM version to prevent "version mixing". This is ignored if a fork.
 	if [ "${githubbranch}" == "master" ] && [ "${githubuser}" == "GameServerManagers" ] && [ "${commandname}" != "UPDATE-LGSM" ]; then
-		remote_fileurl="https://raw.githubusercontent.com/${githubuser}/${githubrepo}/${version}/${github_file_url_dir}/${github_file_url_name}"
-		remote_fileurl_backup="https://bitbucket.org/${githubuser}/${githubrepo}/raw/${version}/${github_file_url_dir}/${github_file_url_name}"
+		remotegithubref="${version}"
 	else
-		remote_fileurl="https://raw.githubusercontent.com/${githubuser}/${githubrepo}/${githubbranch}/${github_file_url_dir}/${github_file_url_name}"
-		remote_fileurl_backup="https://bitbucket.org/${githubuser}/${githubrepo}/raw/${githubbranch}/${github_file_url_dir}/${github_file_url_name}"
+		remotegithubref="${githubbranch}"
 	fi
+	remote_fileurl="$(fn_github_url "${githuburltemplate}" "${remotegithubref}" "${github_file_url_dir}" "${github_file_url_name}")"
+	remote_fileurl_backup="$(fn_github_url "${githuburlbackup}" "${remotegithubref}" "${github_file_url_dir}" "${github_file_url_name}")"
 	remote_fileurl_name="GitHub"
-	remote_fileurl_backup_name="Bitbucket"
+	remote_fileurl_backup_name="Backup"
 	local_filedir="${3}"
 	local_filename="${github_file_url_name}"
 	chmodx="${4:-0}"
@@ -557,14 +561,14 @@ fn_check_file_github() {
 	github_file_url_dir="${1}"
 	github_file_url_name="${2}"
 	if [ "${githubbranch}" == "master" ] && [ "${githubuser}" == "GameServerManagers" ] && [ "${commandname}" != "UPDATE-LGSM" ]; then
-		remote_fileurl="https://raw.githubusercontent.com/${githubuser}/${githubrepo}/${version}/${github_file_url_dir}/${github_file_url_name}"
-		remote_fileurl_backup="https://bitbucket.org/${githubuser}/${githubrepo}/raw/${version}/${github_file_url_dir}/${github_file_url_name}"
+		remotegithubref="${version}"
 	else
-		remote_fileurl="https://raw.githubusercontent.com/${githubuser}/${githubrepo}/${githubbranch}/${github_file_url_dir}/${github_file_url_name}"
-		remote_fileurl_backup="https://bitbucket.org/${githubuser}/${githubrepo}/raw/${githubbranch}/${github_file_url_dir}/${github_file_url_name}"
+		remotegithubref="${githubbranch}"
 	fi
+	remote_fileurl="$(fn_github_url "${githuburltemplate}" "${remotegithubref}" "${github_file_url_dir}" "${github_file_url_name}")"
+	remote_fileurl_backup="$(fn_github_url "${githuburlbackup}" "${remotegithubref}" "${github_file_url_dir}" "${github_file_url_name}")"
 	remote_fileurl_name="GitHub"
-	remote_fileurl_backup_name="Bitbucket"
+	remote_fileurl_backup_name="Backup"
 	fn_check_file "${remote_fileurl}" "${remote_fileurl_backup}" "${remote_fileurl_name}" "${remote_fileurl_backup_name}" "${github_file_url_name}"
 }
 
@@ -574,14 +578,14 @@ fn_fetch_config() {
 	github_file_url_name="${2}"
 	# If master branch will currently running LinuxGSM version to prevent "version mixing". This is ignored if a fork.
 	if [ "${githubbranch}" == "master" ] && [ "${githubuser}" == "GameServerManagers" ] && [ "${commandname}" != "UPDATE-LGSM" ]; then
-		remote_fileurl="https://raw.githubusercontent.com/${githubuser}/${githubrepo}/${version}/${github_file_url_dir}/${github_file_url_name}"
-		remote_fileurl_backup="https://bitbucket.org/${githubuser}/${githubrepo}/raw/${version}/${github_file_url_dir}/${github_file_url_name}"
+		remotegithubref="${version}"
 	else
-		remote_fileurl="https://raw.githubusercontent.com/${githubuser}/${githubrepo}/${githubbranch}/${github_file_url_dir}/${github_file_url_name}"
-		remote_fileurl_backup="https://bitbucket.org/${githubuser}/${githubrepo}/raw/${githubbranch}/${github_file_url_dir}/${github_file_url_name}"
+		remotegithubref="${githubbranch}"
 	fi
+	remote_fileurl="$(fn_github_url "${githuburltemplate}" "${remotegithubref}" "${github_file_url_dir}" "${github_file_url_name}")"
+	remote_fileurl_backup="$(fn_github_url "${githuburlbackup}" "${remotegithubref}" "${github_file_url_dir}" "${github_file_url_name}")"
 	remote_fileurl_name="GitHub"
-	remote_fileurl_backup_name="Bitbucket"
+	remote_fileurl_backup_name="Backup"
 	local_filedir="${3}"
 	local_filename="${4}"
 	chmodx="nochmodx"
@@ -598,14 +602,14 @@ fn_fetch_module() {
 	github_file_url_name="${modulefile}"
 	# If master branch will currently running LinuxGSM version to prevent "version mixing". This is ignored if a fork.
 	if [ "${githubbranch}" == "master" ] && [ "${githubuser}" == "GameServerManagers" ] && [ "${commandname}" != "UPDATE-LGSM" ]; then
-		remote_fileurl="https://raw.githubusercontent.com/${githubuser}/${githubrepo}/${version}/${github_file_url_dir}/${github_file_url_name}"
-		remote_fileurl_backup="https://bitbucket.org/${githubuser}/${githubrepo}/raw/${version}/${github_file_url_dir}/${github_file_url_name}"
+		remotegithubref="${version}"
 	else
-		remote_fileurl="https://raw.githubusercontent.com/${githubuser}/${githubrepo}/${githubbranch}/${github_file_url_dir}/${github_file_url_name}"
-		remote_fileurl_backup="https://bitbucket.org/${githubuser}/${githubrepo}/raw/${githubbranch}/${github_file_url_dir}/${github_file_url_name}"
+		remotegithubref="${githubbranch}"
 	fi
+	remote_fileurl="$(fn_github_url "${githuburltemplate}" "${remotegithubref}" "${github_file_url_dir}" "${github_file_url_name}")"
+	remote_fileurl_backup="$(fn_github_url "${githuburlbackup}" "${remotegithubref}" "${github_file_url_dir}" "${github_file_url_name}")"
 	remote_fileurl_name="GitHub"
-	remote_fileurl_backup_name="Bitbucket"
+	remote_fileurl_backup_name="Backup"
 	local_filedir="${modulesdir}"
 	local_filename="${github_file_url_name}"
 	chmodx="chmodx"
@@ -622,14 +626,14 @@ fn_update_module() {
 	github_file_url_name="${modulefile}"
 	# If master branch will currently running LinuxGSM version to prevent "version mixing". This is ignored if a fork.
 	if [ "${githubbranch}" == "master" ] && [ "${githubuser}" == "GameServerManagers" ] && [ "${commandname}" != "UPDATE-LGSM" ]; then
-		remote_fileurl="https://raw.githubusercontent.com/${githubuser}/${githubrepo}/${version}/${github_file_url_dir}/${github_file_url_name}"
-		remote_fileurl_backup="https://bitbucket.org/${githubuser}/${githubrepo}/raw/${version}/${github_file_url_dir}/${github_file_url_name}"
+		remotegithubref="${version}"
 	else
-		remote_fileurl="https://raw.githubusercontent.com/${githubuser}/${githubrepo}/${githubbranch}/${github_file_url_dir}/${github_file_url_name}"
-		remote_fileurl_backup="https://bitbucket.org/${githubuser}/${githubrepo}/raw/${githubbranch}/${github_file_url_dir}/${github_file_url_name}"
+		remotegithubref="${githubbranch}"
 	fi
+	remote_fileurl="$(fn_github_url "${githuburltemplate}" "${remotegithubref}" "${github_file_url_dir}" "${github_file_url_name}")"
+	remote_fileurl_backup="$(fn_github_url "${githuburlbackup}" "${remotegithubref}" "${github_file_url_dir}" "${github_file_url_name}")"
 	remote_fileurl_name="GitHub"
-	remote_fileurl_backup_name="Bitbucket"
+	remote_fileurl_backup_name="Backup"
 	local_filedir="${modulesdir}"
 	local_filename="${github_file_url_name}"
 	chmodx="chmodx"
@@ -651,7 +655,7 @@ fn_dl_latest_release_github() {
 	local githubreleaserepo="${2}"
 	local githubreleasedownloadpath="${3}"
 	local githubreleasesearch="${4}"
-	local githublatestreleaseurl="https://api.github.com/repos/${githubreleaseuser}/${githubreleaserepo}/releases/latest"
+	local githublatestreleaseurl="${github_api}/repos/${githubreleaseuser}/${githubreleaserepo}/releases/latest"
 
 	# Get last github release.
 	# If no search for the release filename is set, just get the first file from the latest release.

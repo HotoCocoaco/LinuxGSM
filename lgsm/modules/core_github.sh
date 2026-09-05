@@ -7,7 +7,9 @@
 
 moduleselfname="$(basename "$(readlink -f "${BASH_SOURCE[0]}")")"
 
-github_api="https://api.github.com"
+# GitHub API URL. Overridable via LGSM_GITHUBAPI to use a proxy/prefix when
+# api.github.com is unreachable (e.g. mainland China).
+[ -n "${LGSM_GITHUBAPI}" ] && github_api="${LGSM_GITHUBAPI}" || github_api="https://api.github.com"
 
 fn_githublocalversionfile() {
 	local githubreleaseuser="${1}"

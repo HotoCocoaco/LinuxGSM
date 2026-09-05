@@ -53,9 +53,46 @@ userinput2="${2}"
 ## GitHub Branch Select
 # Allows for the use of different function files
 # from a different repo and/or branch.
-[ -n "${LGSM_GITHUBUSER}" ] && githubuser="${LGSM_GITHUBUSER}" || githubuser="GameServerManagers"
+# Defaults to the cn-proxy fork used to make LinuxGSM downloads work
+# when GitHub raw is unreachable or slow (e.g. mainland China).
+[ -n "${LGSM_GITHUBUSER}" ] && githubuser="${LGSM_GITHUBUSER}" || githubuser="HotoCocoaco"
 [ -n "${LGSM_GITHUBREPO}" ] && githubrepo="${LGSM_GITHUBREPO}" || githubrepo="LinuxGSM"
-[ -n "${LGSM_GITHUBBRANCH}" ] && githubbranch="${LGSM_GITHUBBRANCH}" || githubbranch="master"
+[ -n "${LGSM_GITHUBBRANCH}" ] && githubbranch="${LGSM_GITHUBBRANCH}" || githubbranch="cn-proxy"
+
+## GitHub Raw URL Template Select
+# Overrides the base URL used to download files from the repo above.
+# Templates support the placeholders: {user} {repo} {ref} {path}
+#   {user}/{repo}: the GitHub user and repo (from the Branch Select above)
+#   {ref}:          release version (official master) or branch name
+#   {path}:         directory/name of the file being fetched
+# jsDelivr CDN (default for this fork, works in mainland China):
+#   LGSM_GITHUBURLTEMPLATE="https://cdn.jsdelivr.net/gh/{user}/{repo}@{ref}/{path}"
+# Official GitHub raw:
+#   LGSM_GITHUBURLTEMPLATE="https://raw.githubusercontent.com/{user}/{repo}/{ref}/{path}"
+# ghproxy style service:
+#   LGSM_GITHUBURLTEMPLATE="https://ghproxy.com/https://raw.githubusercontent.com/{user}/{repo}/{ref}/{path}"
+[ -n "${LGSM_GITHUBURLTEMPLATE}" ] && githuburltemplate="${LGSM_GITHUBURLTEMPLATE}" || githuburltemplate="https://cdn.jsdelivr.net/gh/{user}/{repo}@{ref}/{path}"
+# Backup template. Leave empty to disable fallback downloads.
+[ -n "${LGSM_GITHUBURLBACKUP}" ] && githuburlbackup="${LGSM_GITHUBURLBACKUP}" || githuburlbackup=""
+
+# Builds a GitHub file URL from a URL template.
+# $1=template $2=ref $3=dir $4=filename
+fn_github_url() {
+	githuburl_value="${1}"
+	githuburl_ref="${2}"
+	githuburl_dir="${3}"
+	githuburl_filename="${4}"
+	if [ -n "${githuburl_dir}" ]; then
+		githuburl_path="${githuburl_dir}/${githuburl_filename}"
+	else
+		githuburl_path="${githuburl_filename}"
+	fi
+	githuburl_value="${githuburl_value//\{user\}/${githubuser}}"
+	githuburl_value="${githuburl_value//\{repo\}/${githubrepo}}"
+	githuburl_value="${githuburl_value//\{ref\}/${githuburl_ref}}"
+	githuburl_value="${githuburl_value//\{path\}/${githuburl_path}}"
+	echo "${githuburl_value}"
+}
 
 # Check that curl is installed before doing anything
 if [ ! "$(command -v curl 2> /dev/null)" ]; then
@@ -89,14 +126,14 @@ fn_bootstrap_fetch_module() {
 	github_file_url_name="${modulefile}"
 	# If master branch will currently running LinuxGSM version to prevent "version mixing". This is ignored if a fork.
 	if [ "${githubbranch}" == "master" ] && [ "${githubuser}" == "GameServerManagers" ] && [ "${commandname}" != "UPDATE-LGSM" ]; then
-		remote_fileurl="https://raw.githubusercontent.com/${githubuser}/${githubrepo}/${version}/${github_file_url_dir}/${github_file_url_name}"
-		remote_fileurl_backup="https://bitbucket.org/${githubuser}/${githubrepo}/raw/${version}/${github_file_url_dir}/${github_file_url_name}"
+		remotegithubref="${version}"
 	else
-		remote_fileurl="https://raw.githubusercontent.com/${githubuser}/${githubrepo}/${githubbranch}/${github_file_url_dir}/${github_file_url_name}"
-		remote_fileurl_backup="https://bitbucket.org/${githubuser}/${githubrepo}/raw/${githubbranch}/${github_file_url_dir}/${github_file_url_name}"
+		remotegithubref="${githubbranch}"
 	fi
+	remote_fileurl="$(fn_github_url "${githuburltemplate}" "${remotegithubref}" "${github_file_url_dir}" "${github_file_url_name}")"
+	remote_fileurl_backup="$(fn_github_url "${githuburlbackup}" "${remotegithubref}" "${github_file_url_dir}" "${github_file_url_name}")"
 	remote_fileurl_name="GitHub"
-	remote_fileurl_backup_name="Bitbucket"
+	remote_fileurl_backup_name="Backup"
 	local_filedir="${modulesdir}"
 	local_filename="${github_file_url_name}"
 	chmodx="chmodx"
@@ -222,14 +259,14 @@ fn_bootstrap_fetch_file_github() {
 	github_file_url_name="${2}"
 	# By default modules will be downloaded from the version release to prevent potential version mixing. Only update-lgsm will allow an update.
 	if [ "${githubbranch}" == "master" ] && [ "${githubuser}" == "GameServerManagers" ] && [ "${commandname}" != "UPDATE-LGSM" ]; then
-		remote_fileurl="https://raw.githubusercontent.com/${githubuser}/${githubrepo}/${version}/${github_file_url_dir}/${github_file_url_name}"
-		remote_fileurl_backup="https://bitbucket.org/${githubuser}/${githubrepo}/raw/${version}/${github_file_url_dir}/${github_file_url_name}"
+		remotegithubref="${version}"
 	else
-		remote_fileurl="https://raw.githubusercontent.com/${githubuser}/${githubrepo}/${githubbranch}/${github_file_url_dir}/${github_file_url_name}"
-		remote_fileurl_backup="https://bitbucket.org/${githubuser}/${githubrepo}/raw/${githubbranch}/${github_file_url_dir}/${github_file_url_name}"
+		remotegithubref="${githubbranch}"
 	fi
+	remote_fileurl="$(fn_github_url "${githuburltemplate}" "${remotegithubref}" "${github_file_url_dir}" "${github_file_url_name}")"
+	remote_fileurl_backup="$(fn_github_url "${githuburlbackup}" "${remotegithubref}" "${github_file_url_dir}" "${github_file_url_name}")"
 	remote_fileurl_name="GitHub"
-	remote_fileurl_backup_name="Bitbucket"
+	remote_fileurl_backup_name="Backup"
 	local_filedir="${3}"
 	local_filename="${github_file_url_name}"
 	chmodx="${4:-0}"

@@ -50,7 +50,7 @@ fn_update_localbuild() {
 
 fn_update_remotebuild() {
 	# Gets remote build info.
-	apiurl="https://api.github.com/repos/xonotic/xonotic/tags"
+	apiurl="${github_api}/repos/xonotic/xonotic/tags"
 	remotebuildresponse=$(curl -s "${apiurl}")
 	remotebuildtag=$(echo "${remotebuildresponse}" | jq -r '.[0].name')
 	remotebuildfilename=$(echo "${remotebuildtag}" | tr -d 'v')

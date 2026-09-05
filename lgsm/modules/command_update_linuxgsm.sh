@@ -26,32 +26,33 @@ fn_script_log_info "Updating LinuxGSM"
 fn_print_dots "Selecting repo"
 fn_script_log_info "Selecting repo"
 # Select remotereponame
-
-curl "${nocache[@]}" --connect-timeout 3 -IsfL "https://raw.githubusercontent.com/${githubuser}/${githubrepo}/${githubbranch}/linuxgsm.sh" 1> /dev/null
+# All checks use the GitHub URL template defined in linuxgsm.sh. This allows
+# mirror/CDN sources (e.g. jsDelivr) to be used when GitHub is unreachable.
+# The template that is reachable is stored so it is used for all checks below.
+remotereponame="GitHub"
+githuburl_check_template="${githuburltemplate}"
+githuburl_check="$(fn_github_url "${githuburl_check_template}" "${githubbranch}" "" "linuxgsm.sh")"
+curl "${nocache[@]}" --connect-timeout 3 -IsfL "${githuburl_check}" 1> /dev/null
 exitcode=$?
-if [ "${exitcode}" -ne "0" ]; then
-	curl "${nocache[@]}" --connect-timeout 3 -IsfL "https://bitbucket.org/${githubuser}/${githubrepo}/raw/${githubbranch}/linuxgsm.sh" 1> /dev/null
+if [ "${exitcode}" -ne 0 ] && [ -n "${githuburlbackup}" ]; then
+	remotereponame="Backup"
+	githuburl_check_template="${githuburlbackup}"
+	githuburl_check="$(fn_github_url "${githuburl_check_template}" "${githubbranch}" "" "linuxgsm.sh")"
+	curl "${nocache[@]}" --connect-timeout 3 -IsfL "${githuburl_check}" 1> /dev/null
 	exitcode=$?
-	if [ "${exitcode}" -ne "0" ]; then
-		fn_print_fail_nl "Selecting repo: Unable to to access GitHub or Bitbucket repositories"
-		fn_script_log_fail "Selecting repo: Unable to to access GitHub or Bitbucket repositories"
-		core_exit.sh
-	else
-		remotereponame="Bitbucket"
-		fn_print_ok_nl "Selecting repo: ${remotereponame}"
-	fi
+fi
+if [ "${exitcode}" -ne 0 ]; then
+	fn_print_fail_nl "Selecting repo: Unable to access the configured LinuxGSM repository"
+	fn_script_log_fail "Selecting repo: Unable to access the configured LinuxGSM repository"
+	core_exit.sh
 else
-	remotereponame="GitHub"
 	fn_print_ok_nl "Selecting repo: ${remotereponame}"
 fi
 
 # Check linuxsm.sh
 echo -en "checking ${remotereponame} script [ ${italic}linuxgsm.sh${default} ]\c"
-if [ "${remotereponame}" == "GitHub" ]; then
-	curl "${nocache[@]}" --connect-timeout 3 -IsfL "https://raw.githubusercontent.com/${githubuser}/${githubrepo}/${githubbranch}/linuxgsm.sh" 1> /dev/null
-else
-	curl "${nocache[@]}" --connect-timeout 3 -IsfL "https://bitbucket.org/${githubuser}/${githubrepo}/raw/${githubbranch}/linuxgsm.sh" 1> /dev/null
-fi
+githuburl_check="$(fn_github_url "${githuburl_check_template}" "${githubbranch}" "" "linuxgsm.sh")"
+curl "${nocache[@]}" --connect-timeout 3 -IsfL "${githuburl_check}" 1> /dev/null
 exitcode=$?
 if [ "${exitcode}" -ne 0 ]; then
 	fn_print_fail_eol_nl
@@ -60,11 +61,7 @@ if [ "${exitcode}" -ne 0 ]; then
 	core_exit.sh
 fi
 
-if [ "${remotereponame}" == "GitHub" ]; then
-	tmp_script_diff=$(diff "${tmpdir}/linuxgsm.sh" <(curl "${nocache[@]}" --connect-timeout 3 -s "https://raw.githubusercontent.com/${githubuser}/${githubrepo}/${githubbranch}/linuxgsm.sh"))
-else
-	tmp_script_diff=$(diff "${tmpdir}/linuxgsm.sh" <(curl "${nocache[@]}" --connect-timeout 3 -s "https://bitbucket.org/${githubuser}/${githubrepo}/raw/${githubbranch}/linuxgsm.sh"))
-fi
+tmp_script_diff=$(diff "${tmpdir}/linuxgsm.sh" <(curl "${nocache[@]}" --connect-timeout 3 -s "${githuburl_check}"))
 
 if [ "${tmp_script_diff}" != "" ]; then
 	fn_print_update_eol_nl
@@ -130,11 +127,8 @@ fi
 # Check _default.cfg.
 echo -en "checking ${remotereponame} config [ ${italic}_default.cfg${default} ]\c"
 fn_script_log_info "Checking ${remotereponame} config _default.cfg"
-if [ "${remotereponame}" == "GitHub" ]; then
-	curl "${nocache[@]}" --connect-timeout 3 -IsfL "https://raw.githubusercontent.com/${githubuser}/${githubrepo}/${githubbranch}/lgsm/config-default/config-lgsm/${gameservername}/_default.cfg" 1> /dev/null
-else
-	curl "${nocache[@]}" --connect-timeout 3 -IsfL "https://bitbucket.org/${githubuser}/${githubrepo}/raw/${githubbranch}/lgsm/config-default/config-lgsm/${gameservername}/_default.cfg" 1> /dev/null
-fi
+githuburl_check="$(fn_github_url "${githuburl_check_template}" "${githubbranch}" "lgsm/config-default/config-lgsm/${gameservername}" "_default.cfg")"
+curl "${nocache[@]}" --connect-timeout 3 -IsfL "${githuburl_check}" 1> /dev/null
 exitcode=$?
 if [ "${exitcode}" -ne 0 ]; then
 	fn_print_fail_eol_nl
@@ -143,11 +137,7 @@ if [ "${exitcode}" -ne 0 ]; then
 	core_exit.sh
 fi
 
-if [ "${remotereponame}" == "GitHub" ]; then
-	config_file_diff=$(diff "${configdirdefault}/config-lgsm/${gameservername}/_default.cfg" <(curl "${nocache[@]}" --connect-timeout 3 -s "https://raw.githubusercontent.com/${githubuser}/${githubrepo}/${githubbranch}/lgsm/config-default/config-lgsm/${gameservername}/_default.cfg"))
-else
-	config_file_diff=$(diff "${configdirdefault}/config-lgsm/${gameservername}/_default.cfg" <(curl "${nocache[@]}" --connect-timeout 3 -s "https://bitbucket.org/${githubuser}/${githubrepo}/raw/${githubbranch}/lgsm/config-default/config-lgsm/${gameservername}/_default.cfg"))
-fi
+config_file_diff=$(diff "${configdirdefault}/config-lgsm/${gameservername}/_default.cfg" <(curl "${nocache[@]}" --connect-timeout 3 -s "${githuburl_check}"))
 
 if [ "${config_file_diff}" != "" ]; then
 	fn_print_update_eol_nl
@@ -165,11 +155,8 @@ fi
 if [ -f "${datadir}/${distroid}-${distroversioncsv}.csv" ]; then
 	echo -en "checking ${remotereponame} config [ ${italic}${distroid}-${distroversioncsv}.csv${default} ]\c"
 	fn_script_log_info "Checking ${remotereponame} ${distroid}-${distroversioncsv}.csv"
-	if [ "${remotereponame}" == "GitHub" ]; then
-		curl "${nocache[@]}" --connect-timeout 3 -IsfL "https://raw.githubusercontent.com/${githubuser}/${githubrepo}/${githubbranch}/lgsm/data/${distroid}-${distroversioncsv}.csv" 1> /dev/null
-	else
-		curl "${nocache[@]}" --connect-timeout 3 -IsfL "https://bitbucket.org/${githubuser}/${githubrepo}/raw/${githubbranch}/lgsm/data/${distroid}-${distroversioncsv}.csv" 1> /dev/null
-	fi
+	githuburl_check="$(fn_github_url "${githuburl_check_template}" "${githubbranch}" "lgsm/data" "${distroid}-${distroversioncsv}.csv")"
+	curl "${nocache[@]}" --connect-timeout 3 -IsfL "${githuburl_check}" 1> /dev/null
 	exitcode=$?
 	if [ "${exitcode}" -ne 0 ]; then
 		fn_print_fail_eol_nl
@@ -178,11 +165,7 @@ if [ -f "${datadir}/${distroid}-${distroversioncsv}.csv" ]; then
 		core_exit.sh
 	fi
 
-	if [ "${remotereponame}" == "GitHub" ]; then
-		config_file_diff=$(diff "${datadir}/${distroid}-${distroversioncsv}.csv" <(curl "${nocache[@]}" --connect-timeout 3 -s "https://raw.githubusercontent.com/${githubuser}/${githubrepo}/${githubbranch}/lgsm/data/${distroid}-${distroversioncsv}.csv"))
-	else
-		config_file_diff=$(diff "${datadir}/${distroid}-${distroversioncsv}.csv" <(curl "${nocache[@]}" --connect-timeout 3 -s "https://bitbucket.org/${githubuser}/${githubrepo}/raw/${githubbranch}/lgsm/data/${distroid}-${distroversioncsv}.csv"))
-	fi
+	config_file_diff=$(diff "${datadir}/${distroid}-${distroversioncsv}.csv" <(curl "${nocache[@]}" --connect-timeout 3 -s "${githuburl_check}"))
 
 	if [ "${config_file_diff}" != "" ]; then
 		fn_print_update_eol_nl
@@ -204,11 +187,8 @@ if [ -n "${modulesdir}" ]; then
 				# commonly used if module names change.
 				echo -en "checking ${remotereponame} module [ ${italic}${modulefile}${default} ]\c"
 				github_file_url_dir="lgsm/modules"
-				if [ "${remotereponame}" == "GitHub" ]; then
-					curl "${nocache[@]}" --connect-timeout 3 -IsfL "https://raw.githubusercontent.com/${githubuser}/${githubrepo}/${githubbranch}/${github_file_url_dir}/${modulefile}" 1> /dev/null
-				else
-					curl "${nocache[@]}" --connect-timeout 3 -IsfL "https://bitbucket.org/${githubuser}/${githubrepo}/raw/${githubbranch}/${github_file_url_dir}/${modulefile}" 1> /dev/null
-				fi
+				githuburl_check="$(fn_github_url "${githuburl_check_template}" "${githubbranch}" "${github_file_url_dir}" "${modulefile}")"
+				curl "${nocache[@]}" --connect-timeout 3 -IsfL "${githuburl_check}" 1> /dev/null
 				exitcode=$?
 				if [ "${exitcode}" -ne 0 ]; then
 					fn_print_error_eol_nl
@@ -224,11 +204,7 @@ if [ -n "${modulesdir}" ]; then
 					fi
 				else
 					# compare file
-					if [ "${remotereponame}" == "GitHub" ]; then
-						module_file_diff=$(diff "${modulesdir}/${modulefile}" <(curl "${nocache[@]}" --connect-timeout 3 -s "https://raw.githubusercontent.com/${githubuser}/${githubrepo}/${githubbranch}/${github_file_url_dir}/${modulefile}"))
-					else
-						module_file_diff=$(diff "${modulesdir}/${modulefile}" <(curl "${nocache[@]}" --connect-timeout 3 -s "https://bitbucket.org/${githubuser}/${githubrepo}/raw/${githubbranch}/${github_file_url_dir}/${modulefile}"))
-					fi
+					module_file_diff=$(diff "${modulesdir}/${modulefile}" <(curl "${nocache[@]}" --connect-timeout 3 -s "${githuburl_check}"))
 
 					# results
 					if [ "${module_file_diff}" != "" ]; then

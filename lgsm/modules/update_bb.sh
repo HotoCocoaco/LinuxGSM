@@ -33,7 +33,7 @@ fn_update_localbuild() {
 
 fn_update_remotebuild() {
 	# Gets remote build info.
-	apiurl="https://api.github.com/repos/IronOak-Studios/BrainBread/releases/latest"
+	apiurl="${github_api}/repos/IronOak-Studios/BrainBread/releases/latest"
 	remotebuildresponse=$(curl -s "${apiurl}")
 	remotebuildfilename=$(echo "${remotebuildresponse}" | jq -r '.assets[] | select(.name | test("linuxserver\\.tar\\.gz$")) | .name' | head -n 1)
 	remotebuildurl=$(echo "${remotebuildresponse}" | jq -r '.assets[] | select(.name | test("linuxserver\\.tar\\.gz$")) | .browser_download_url' | head -n 1)

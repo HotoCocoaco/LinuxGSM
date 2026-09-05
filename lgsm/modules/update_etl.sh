@@ -39,7 +39,7 @@ fn_update_localbuild() {
 
 fn_update_remotebuild() {
 	# Gets remote build info.
-	apiurl="https://api.github.com/repos/GameServerManagers/etlserver-build/releases/latest"
+	apiurl="${github_api}/repos/GameServerManagers/etlserver-build/releases/latest"
 	remotebuildresponse=$(curl -s "${apiurl}")
 	remotebuildfilename=$(echo "${remotebuildresponse}" | jq -r '.assets[] | select(.browser_download_url | contains("i386-et-260b")) | .name')
 	remotebuildurl=$(echo "${remotebuildresponse}" | jq -r '.assets[] | select(.browser_download_url | contains("i386-et-260b")) | .browser_download_url')

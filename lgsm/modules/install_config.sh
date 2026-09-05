@@ -25,7 +25,10 @@ fn_default_config_remote() {
 	echo -e ""
 	fn_sleep_time_1
 	mkdir -p "${lgsmdir}/config-default/config-game"
-	githuburl="https://raw.githubusercontent.com/GameServerManagers/Game-Server-Configs/main"
+	# Game-Server-Configs base URL. Overridable via LGSM_GSCURL to use a
+	# mirror/CDN (default here is the jsDelivr CDN).
+	[ -n "${LGSM_GSCURL}" ] && gscurl="${LGSM_GSCURL}" || gscurl="https://cdn.jsdelivr.net/gh/GameServerManagers/Game-Server-Configs@main"
+	githuburl="${gscurl}"
 	for config in "${array_configs[@]}"; do
 		# Downloads default configs from Game-Server-Configs repo to lgsm/config-default.
 		fn_fetch_file "${githuburl}/${shortname}/${config}" "${remote_fileurl_backup}" "GitHub" "Bitbucket" "${lgsmdir}/config-default/config-game" "${config}" "nochmodx" "norun" "forcedl" "nohash"
