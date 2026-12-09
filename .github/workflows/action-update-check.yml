@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shortname: [css, fctr, jk2, mc, mcb, mta, pmc, ts3, ut99, vints, xnt]
+        shortname: [css, fctr, jk2, mc, mcb, mta, orar, pmc, ts3, ut99, vints, xnt]
 
     steps:
       - name: Download linuxgsm.sh
@@ -31,15 +31,21 @@ jobs:
       - name: Install dependencies
         run: sudo dpkg --add-architecture i386; sudo apt-get update;
 
+      - name: Install Java 25
+        if: matrix.shortname == 'mc' || matrix.shortname == 'pmc'
+        run: |
+          sudo apt-get install -y openjdk-25-jre
+          sudo update-alternatives --set java /usr/lib/jvm/java-25-openjdk-amd64/bin/java
+          java -version
+
       - name: Grab server
         run: LGSM_GITHUBBRANCH="${LGSM_REF}" ./linuxgsm.sh ${{ matrix.shortname }}server
 
-      - name: Enable developer mode
-        run: LGSM_GITHUBBRANCH="${LGSM_REF}" ./${{ matrix.shortname }}server developer
-
       - name: Insert steamuser
         if: matrix.shortname == 'jk2'
-        run: echo -e "steamuser=\"${{ secrets.STEAMCMD_USER }}\"\nsteampass='${{ secrets.STEAMCMD_PASS }}'" > lgsm/config-lgsm/${{ matrix.shortname }}server/common.cfg
+        run: |
+          mkdir -p lgsm/config-lgsm/${{ matrix.shortname }}server
+          echo -e "steamuser=\"${{ secrets.STEAMCMD_USER }}\"\nsteampass='${{ secrets.STEAMCMD_PASS }}'" > lgsm/config-lgsm/${{ matrix.shortname }}server/common.cfg
 
       - name: Install server
         run: LGSM_GITHUBBRANCH="${LGSM_REF}" ./${{ matrix.shortname }}server auto-install
